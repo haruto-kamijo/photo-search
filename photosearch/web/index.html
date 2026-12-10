@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1ece1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>写真検索</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f1ece1, #24211c);
+  --surface: light-dark(#fffdf8, #2f2b25);
+  --ink: light-dark(#3a342b, #ece4d3);
+  --muted: light-dark(#6c624f, #a89c86);
+  --line: light-dark(#d6ccb8, #4a4337);
+  --accent: light-dark(#a0522d, #d08a5c);
+  --band: light-dark(#eae2d3, #373128);
+  --shadow: light-dark(#3c280a2e, #120e0a66);
+  --backdrop: light-dark(#30261cb3, #17130fbd);
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --tray-height: 12rem;
+  scroll-padding-bottom: calc(var(--tray-height) + 1rem);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden], body[data-app="0"] .app-only, body[data-eval="0"] .eval-only { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+main, .page-header, .tray-inner {
+  width: min(100%, 92rem);
+  padding-inline: clamp(.75rem, 4vw, 3rem);
+  margin-inline: auto;
+}
+main { flex: 1; padding-bottom: calc(var(--tray-height) + 2rem); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, #query, .rank { font-family: var(--serif); }
+h1 { font-size: clamp(1.3rem, 4vw, 1.65rem); font-weight: 500; letter-spacing: .08em; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.02rem; }
+small, .muted { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: .16em; }
+button, input, select, a { font: inherit; }
+button, input:not([type="checkbox"], [type="range"]), select {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  border: 1px solid var(--line);
+  border-radius: .2rem;
+  padding: .4rem .65rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+button { cursor: pointer; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button:disabled { cursor: default; opacity: .55; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.primary { font-weight: 650; }
+input[type="checkbox"], input[type="range"] { accent-color: var(--accent); margin: 0; }
+input[type="range"] { width: 7rem; max-width: 100%; }
+label { min-width: 0; }
+.page-header, .line, .search-entry, .tray-actions, .dialog-heading {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.page-header, .dialog-heading { justify-content: space-between; }
+.page-header { padding-block: 1.15rem; }
+.search-entry { flex-wrap: nowrap; position: relative; }
+/* A boxed field on the print colour, so it reads as a place to type. */
+#query {
+  flex: 1;
+  min-height: 3.4rem;
+  font-size: 1.15rem;
+  padding-inline: 2.9rem .9rem;
+  border: 1px solid var(--muted);
+  border-radius: .4rem;
+  background: var(--surface);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+#query:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+#query::placeholder { color: var(--muted); opacity: 1; }
+.search-icon {
+  position: absolute; left: .95rem; top: 50%; width: 1.25rem; height: 1.25rem; translate: 0 -50%;
+  fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none;
+}
+.search-submit { min-width: 5.5rem; min-height: 3.4rem; }
+.workspace { display: grid; gap: .85rem; padding-block: 1rem; border-block: 1px solid var(--line); }
+.field, .check { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.field select { max-width: min(100%, 19rem); }
+.check { min-height: 2.65rem; }
+legend { padding: 0; font-family: var(--serif); font-weight: 650; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+#filters { display: grid; gap: .4rem; }
+#view-options > summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: .25rem 0; width: max-content; }
+#view-options > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#view-options[open] > summary { margin-bottom: .5rem; }
+#similar-bar, .picker-panel { background: var(--surface); border: 1px solid var(--line); padding: .65rem; }
+#similar-heading { display: flex; gap: .6rem; align-items: center; }
+#similar-origin {
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 4px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px var(--shadow);
+  object-fit: contain;
+}
+#similar-title { font-size: 1rem; overflow-wrap: anywhere; }
+#status { margin-block: 1rem .75rem; overflow-wrap: anywhere; }
+#results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+#results.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.column-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; padding-bottom: .65rem; }
+.column-heading > * { overflow-wrap: anywhere; }
+.album + .album { margin-top: 1.4rem; }
+.album-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .75rem;
+  padding-block: .65rem .75rem;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.album-heading small { font-family: system-ui, sans-serif; font-weight: 400; }
+.gallery {
+  --tile: 10rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile)), 1fr));
+  gap: .85rem;
+  align-items: start;
+}
+.gallery.justified { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.gallery.justified figure { flex: 0 0 min(100%, max(7rem, calc(var(--tile) * var(--ratio, 1) + 14px))); }
+figure {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+.photo {
+  display: grid;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.justified .photo { aspect-ratio: auto; height: var(--tile); }
+.photo:not(:disabled) { cursor: zoom-in; }
+.photo img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+figure[data-selected="true"] { outline: 2px solid var(--accent); outline-offset: 3px; }
+figcaption { display: grid; gap: .25rem; padding: .35rem .1rem .05rem; font-size: .82rem; }
+.print-caption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .4rem; }
+.rank { color: var(--accent); font-size: .95rem; }
+.first-place .rank { font-size: 1.2rem; }
+figcaption, #preview-meta, #export-status, #export-skips, #model-status, #index-status, #upload-status {
+  overflow-wrap: anywhere;
+}
+.card-actions { gap: .25rem .6rem; }
+.card-actions button { font-size: .8rem; min-height: 2rem; padding: .2rem .4rem; }
+.card-actions .check { min-height: 2rem; }
+@media (hover: hover) and (pointer: fine) {
+  /* With a mouse, the actions float over the photo so the print keeps a short caption. */
+  figure { position: relative; }
+  figure .card-actions {
+    position: absolute; inset: .7rem .7rem auto; justify-content: flex-start;
+    background: color-mix(in srgb, var(--surface) 92%, transparent); padding: .15rem .35rem;
+  }
+  figure:where(:not(:hover):not(:focus-within)) .card-actions { opacity: 0; pointer-events: none; }
+}
+@media (any-pointer: coarse) {
+  figure .card-actions { opacity: 1; pointer-events: auto; }
+}
+#more { display: block; margin: 1rem auto 0; }
+.tray {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  padding-block: .55rem;
+  padding-bottom: max(.55rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--band);
+  max-height: 45dvh;
+  overflow-y: auto;
+}
+.tray-inner { display: grid; gap: .35rem; }
+.tray-actions { justify-content: space-between; }
+#selected-count { white-space: nowrap; }
+.tray-note { font-size: .78rem; }
+.tray[data-empty="true"] .tray-note { display: none; }
+#tray-items { margin: 0; padding: .4rem; display: flex; gap: .4rem; overflow-x: auto; list-style: none; }
+#tray-items:empty { display: none; }
+.tray-item {
+  position: relative;
+  flex: 0 0 3.2rem;
+  height: 3.2rem;
+  padding: 4px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.tray-item img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tray-item button { position: absolute; inset: 0 0 auto auto; min-height: 1.5rem; padding: 0 .25rem; line-height: 1.3; }
+dialog {
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  background: var(--surface);
+  color: var(--ink);
+  width: min(calc(100% - 1.25rem), 32rem);
+  max-width: none;
+  max-height: calc(100dvh - 1.25rem);
+  padding: clamp(.75rem, 3vw, 1.25rem);
+}
+dialog::backdrop { background: var(--backdrop); }
+.dialog-heading { margin-bottom: .8rem; }
+.dialog-body { display: grid; gap: .85rem; }
+#settings ul, #export-skips { padding-inline-start: 1.2rem; margin-block: .4rem 0; }
+#settings section { display: grid; gap: .45rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+#settings .picker-panel { background: var(--paper); }
+.picker-panel p:not(:empty) { margin-top: .4rem; }
+button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--surface); }
+#preview { width: min(calc(100% - 1.25rem), 68rem); }
+.preview-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  background: var(--paper);
+  padding: 7px;
+}
+#preview-photo {
+  display: block;
+  width: 100%;
+  height: min(60vh, 40rem);
+  height: min(60dvh, 40rem);
+  object-fit: contain;
+  touch-action: pan-y;
+}
+@media (max-width: 44rem) {
+  #results.compare { grid-template-columns: minmax(0, 1fr); }
+  .workspace { gap: .65rem; }
+}
+@media (max-width: 38rem) {
+  .gallery, .gallery.justified {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+  .justified .photo { aspect-ratio: clamp(.55, var(--ratio, 1), 2.4); height: auto; }
+  .gallery .photo { max-height: var(--tile); }
+  .tray-actions, .tray-actions .line { gap: .3rem .45rem; }
+  .tray-actions button { font-size: .8rem; min-height: 2.25rem; padding-inline: .45rem; }
+  .tray-item { flex-basis: 2.65rem; height: 2.65rem; }
+}
+</style>
+</head>
+<body __BODY_FLAGS__>
+<header class="page-header">
+  <h1>写真検索</h1>
+  <button id="settings-open" aria-label="入口・索引・表示の設定を開く">設定</button>
+</header>
+<main>
+  <form id="search" class="workspace">
+    <div class="search-entry">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="query" type="search" aria-label="検索文" placeholder="探したい写真を文で（例：夕方の海）" maxlength="2000" required>
+      <button class="primary search-submit">検索</button>
+    </div>
+    <div class="line">
+      <label class="field">モデル <select id="model" aria-label="検索モデル"><option value="">自動</option></select></label>
+      <label class="check"><input id="compare" type="checkbox"> 比べる</label>
+      <label id="comparison" class="field" hidden>比較モデル <select id="second-model" aria-label="比較モデル"></select></label>
+      <label class="field">表示件数 <select id="top"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+    </div>
+    <div class="line eval-only">
+      <label class="field">評価の検索文 <select id="queries"></select></label>
+      <button type="button" id="add">文を一覧に追加</button>
+    </div>
+  </form>
+
+  <section class="workspace" aria-label="結果の絞り込みと表示">
+    <details id="view-options">
+    <summary>絞り込みと表示</summary>
+    <fieldset id="filters">
+      <legend>絞り込み</legend>
+      <div class="line">
+        <label class="field">入口 <select id="source">
+          <option value="">すべて</option><option value="folder">フォルダ</option>
+          <option value="drive">Google ドライブ</option><option value="photos">Google フォト</option>
+        </select></label>
+        <label class="field">フォルダ <select id="folder"><option value="">すべて</option></select></label>
+        <label class="field">撮影日 <input id="date-from" type="date" aria-label="撮影日の開始日"></label>
+        <label class="field">〜 <input id="date-to" type="date" aria-label="撮影日の終了日"></label>
+        <button type="button" id="clear-filters">絞り込みを解除</button>
+      </div>
+    </fieldset>
+    <div class="line">
+      <label class="field">並び <select id="result-order"><option value="album">撮影日と場所</option><option value="rank">順位</option></select></label>
+      <label class="field">写真枠 <select id="layout"><option value="justified">縦横比に合わせる</option><option value="square">正方形</option></select></label>
+      <label class="field">写真の大きさ <input id="tile-size" type="range" min="6" max="18" value="10"></label>
+    </div>
+    </details>
+    <div id="similar-bar" class="line" hidden>
+      <button type="button" id="back">検索結果に戻る</button>
+      <div id="similar-heading">
+        <img id="similar-origin" alt="" hidden>
+        <h2 id="similar-title">この写真に似た写真</h2>
+      </div>
+      <label class="field">モデル <select id="similar-model" aria-label="似た写真のモデル"></select></label>
+    </div>
+  </section>
+
+  <p id="status" role="status">検索文を入力してください。</p>
+  <div id="results"></div>
+  <button type="button" id="more" hidden>もっと見る</button>
+</main>
+
+<aside class="tray" aria-label="選択トレイ">
+  <div class="tray-inner">
+    <div class="tray-actions">
+      <strong id="selected-count" role="status">0 枚</strong>
+      <div class="line">
+        <button type="button" id="select-all" disabled>表示中をすべて選ぶ</button>
+        <button type="button" id="clear-selection" disabled>すべて外す</button>
+        <button type="button" id="export-open" class="primary" disabled>書き出す</button>
+      </div>
+    </div>
+    <ul id="tray-items" aria-label="選んだ写真"></ul>
+    <p class="tray-note muted">Google フォトは縮小版と、一覧に元の写真へのリンクを書き出します。</p>
+  </div>
+</aside>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="dialog-heading">
+    <h2 id="settings-title">設定</h2>
+    <form method="dialog"><button aria-label="設定を閉じる">閉じる</button></form>
+  </div>
+  <div class="dialog-body">
+    <label class="field">配色 <select id="theme"><option value="system">OS に合わせる</option><option value="light">明るい</option><option value="dark">暗い</option></select></label>
+    <section class="app-only">
+      <h3>索引</h3>
+      <p id="index-status" role="status">索引を確認しています…</p>
+      <ul id="model-status"></ul>
+      <p id="model-hint">__DOWNLOAD_HINT__</p>
+    </section>
+    <section>
+      <h3>写真の入口</h3>
+      <div class="app-only">
+        <ul id="source-folders"></ul>
+        <form id="folder-add" class="line" hidden>
+          <label class="field">写真のフォルダ <input id="folder-path" type="text" placeholder="~/Pictures/旅行" required></label>
+          <button>追加</button>
+        </form>
+        <p id="drive-source-status"></p>
+        <button id="drive-login" type="button" hidden>Google ドライブにログイン</button>
+        <p id="photos-source-status"></p>
+        <p id="source-status" role="status"></p>
+      </div>
+      __PICKER_CONTROLS__
+      <form id="upload" class="app-only line">
+        <label class="field" for="files">PC に送る写真</label>
+        <input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple required>
+        <button>送る</button>
+      </form>
+      <p id="upload-status" role="status" class="app-only"></p>
+    </section>
+    <small><kbd>/</kbd> 検索欄 · <kbd>X</kbd> 選択 · <kbd>←</kbd> <kbd>→</kbd> 前後の写真 · <kbd>Esc</kbd> 閉じる</small>
+  </div>
+</dialog>
+
+<dialog id="preview" aria-labelledby="preview-title">
+  <div class="dialog-heading">
+    <h2 id="preview-title">写真を大きく見る</h2>
+    <form method="dialog"><button aria-label="拡大表示を閉じる">閉じる</button></form>
+  </div>
+  <div class="dialog-body">
+    <div class="preview-stage">
+      <button type="button" id="previous" aria-label="前の写真">‹</button>
+      <img id="preview-photo" alt="">
+      <button type="button" id="next" aria-label="次の写真">›</button>
+    </div>
+    <p id="preview-meta"></p>
+    <div class="line">
+      <label class="check"><input type="checkbox" id="preview-select"> 選ぶ</label>
+      <button type="button" id="preview-similar">似た写真</button>
+      <span id="preview-link"></span>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="export-dialog" aria-labelledby="export-title">
+  <div class="dialog-heading">
+    <h2 id="export-title">写真を書き出す</h2>
+    <form method="dialog"><button aria-label="書き出し画面を閉じる">閉じる</button></form>
+  </div>
+  <form id="export-form" class="dialog-body">
+    <label class="field">書き出し先 <select name="destination"><option value="folder">PC のフォルダ</option><option value="zip">ZIP</option></select></label>
+    <label class="field"><span id="export-name-label">フォルダ名</span> <input name="export-name" value="photos" maxlength="120" required></label>
+    <label class="field">写真の大きさ <select name="size"><option value="original">元の写真</option><option value="thumb">縮小版</option></select></label>
+    <label class="field">ファイル名 <select name="naming"><option value="original">元の名前</option><option value="date">撮影日時＋連番</option></select></label>
+    <label class="check"><input type="checkbox" name="manifest" checked> 一覧（CSV・JSON）を付ける</label>
+    <div><button class="primary" id="export-submit">書き出しを開始</button></div>
+    <p id="export-status" role="status"></p>
+    <ul id="export-skips" hidden></ul>
+  </form>
+</dialog>
+<template id="drive-link"><a target="_blank" rel="noopener noreferrer">ドライブで開く</a></template>
+<template id="photos-link"><a target="_blank" rel="noopener noreferrer">Google フォトで開く</a></template>
+<template id="photos-remove"><button type="button">索引から外す</button></template>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

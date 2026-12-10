@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "写真検索",
+  "short_name": "写真検索",
+  "lang": "ja",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1ece1",
+  "theme_color": "#f1ece1",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

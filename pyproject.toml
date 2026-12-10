@@ -1,0 +1,38 @@
+[project]
+name = "photo-search"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "google-auth-oauthlib>=1.5.0",
+    "mcp>=2.3.0",
+    "pillow>=13",
+    "pillow-heif>=1.9.0",
+    "requests>=2.34.2",
+    "sentence-transformers>=5",
+    "torch==2.15.0",
+    "torchvision>=0.29.2",
+    "transformers==5.27.0",
+]
+
+[tool.pytest.ini_options]
+addopts = ["-m", "not real"]
+pythonpath = ["."]
+markers = ["real: 手元の本物のモデルをCPUで動かす試験"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project.scripts]
+photosearch = "photosearch.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["photosearch*", "eval"]
+
+[tool.setuptools.package-data]
+photosearch = ["web/*"]

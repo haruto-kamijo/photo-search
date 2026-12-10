@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写真検索の合言葉</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f1ece1, #24211c);
+  --surface: light-dark(#fffdf8, #2f2b25);
+  --ink: light-dark(#3a342b, #ece4d3);
+  --line: light-dark(#d6ccb8, #4a4337);
+  --accent: light-dark(#a0522d, #d08a5c);
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(.85rem, 5vw, 3rem); background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 30rem; margin: 1rem auto; padding: clamp(1rem, 5vw, 1.75rem); background: var(--surface); border: 1px solid var(--line); }
+h1 { margin: 0; font: 500 1.65rem var(--serif); }
+form { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+input, button { font: inherit; padding: .4rem .65rem; min-height: 2.65rem; border-radius: .2rem; }
+input { flex: 1; min-width: 5rem; max-width: 100%; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
+button { color: var(--paper); background: var(--ink); border: 1px solid var(--ink); cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>写真検索</h1>
+  <p>PC の起動画面に表示された URL の key に続く合言葉を入力してください。</p>
+  <form action="/" method="get">
+    <label for="key">合言葉</label>
+    <input id="key" name="key" type="password" autocomplete="current-password" required>
+    <button>開く</button>
+  </form>
+</main>
+</body>
+</html>
