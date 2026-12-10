@@ -10,7 +10,7 @@
 
 ## 紹介記事
 
-[撮った写真を日本語で探したくて、手元で動く写真検索ツール「photo-search」を作った（Qiita）](https://qiita.com/haruto-kamijo/items/b5e81099c786395c35bd)
+[【アドベントカレンダー10日目】撮った写真を日本語で探したくて、手元で動く写真検索ツール「photo-search」を作った（Qiita）](https://qiita.com/haruto-kamijo/items/b5e81099c786395c35bd)
 
 ## 動作環境
 
